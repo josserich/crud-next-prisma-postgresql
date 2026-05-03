@@ -1,56 +1,56 @@
-import { formatCurrency, unFormatCurrency } from "@/src/utils/format-currency";
 import React, {
   ChangeEvent,
   Dispatch,
   InputHTMLAttributes,
   SetStateAction,
-  useEffect,
-  useState,
+  useId,
 } from "react";
+import { formatCurrency, unFormatCurrency } from "@/src/utils/format-currency";
 
-type KeyOfType<T, V> = {
-  [K in keyof T]: T[K] extends V ? K : never;
-}[keyof T];
-interface InputBalanceProps<T> extends InputHTMLAttributes<HTMLInputElement> {
+type InputBalanceProps<T> = {
   title: string;
-  htmlId: KeyOfType<T, number>;
-  className?: string;
   req: T;
   setReq: Dispatch<SetStateAction<T>>;
-}
+  htmlId: keyof T;
+  className?: string;
+  priceDisplay: string;
+  setPriceDisplay: Dispatch<SetStateAction<string>>;
+} & InputHTMLAttributes<HTMLInputElement>;
 
-const InputBalance = <T,>(props: InputBalanceProps<T>) => {
-  const { title, htmlId, className, req, setReq, ...rest } = props;
-  const [priceDisplay, setPriceDisplay] = useState<string>("");
-  useEffect(() => {
-    if (req[htmlId]) {
-      setPriceDisplay(formatCurrency(String(req[htmlId])));
-    }
-  }, [req[htmlId]]);
+const InputBalance = <T extends object>(props: InputBalanceProps<T>) => {
+  const {
+    title,
+    htmlId,
+    req,
+    setReq,
+    className,
+    priceDisplay,
+    setPriceDisplay,
+    ...rest
+  } = props;
+  const generatedId = useId();
+  const inputId = `${String(htmlId)}-${generatedId}`;
   const handleChange = (e: ChangeEvent<HTMLInputElement>) => {
-    const { id, value } = e.target;
-    // to display
-    const formatted = formatCurrency(value);
-    setPriceDisplay(formatted);
-    // to api
-    const raw = unFormatCurrency(value);
-    // update ke req
-    setReq(() => ({
-      ...req,
-      [id]: raw,
+    const { value } = e.target;
+    const currency = formatCurrency(value);
+    setPriceDisplay(currency);
+    const sendAPI = unFormatCurrency(currency);
+    setReq((prev) => ({
+      ...prev,
+      [htmlId]: sendAPI,
     }));
   };
   return (
-    <div className="mb-2">
-      <label htmlFor={String(htmlId)} className="text-2xl block mb-2">
-        {title}
+    <div className="p-3">
+      <label htmlFor={inputId} className="block mb-2 text-lg">
+        Product Price :
       </label>
       <input
-        id={String(htmlId)}
         type="text"
-        className={`w-full p-2 rounded text-sm border ps-3 ${className}`}
+        id={inputId}
+        className={`border-1 border-slate-300 p-2 rounded w-full focus:outline-none focus:border-2 ${className}`}
         onChange={handleChange}
-        value={priceDisplay}
+        value={String(formatCurrency(priceDisplay))}
         {...rest}
       />
     </div>

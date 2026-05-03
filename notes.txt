@@ -1,0 +1,5 @@
+next fullstack framework web
+prisma ORM 
+postgresql databases
+supabase backend services 
+DATABASE_URL=postgresql://postgres:billionaireWFA100%@localhost:5432/next_db

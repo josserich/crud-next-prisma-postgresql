@@ -1,96 +1,98 @@
-import { getImageBase64, validateExt } from "@/src/utils/img";
 import React, {
   ChangeEvent,
   Dispatch,
   InputHTMLAttributes,
   SetStateAction,
-  useRef,
-  useState,
+  RefObject,
+  useId,
 } from "react";
 
-// Ambil key dari T yang tipenya File | string | null
-type KeyOfImage<T> = {
-  [K in keyof T]: T[K] extends File | string | null | undefined ? K : never;
-}[keyof T];
+import { IoMdClose } from "react-icons/io";
 
-interface InputImgProps<T> extends InputHTMLAttributes<HTMLInputElement> {
+type InputImgProps<T> = {
   title: string;
-  htmlId: KeyOfImage<T>;
-  className?: string;
   req: T;
   setReq: Dispatch<SetStateAction<T>>;
+  htmlId: keyof T;
+  className?: string;
   setLoading: Dispatch<SetStateAction<boolean>>;
-}
+  setPreview: Dispatch<SetStateAction<string>>;
+  preview: string;
+  inputRef: RefObject<HTMLInputElement | null>;
+} & InputHTMLAttributes<HTMLInputElement>;
 
-const InputImg = <T,>(props: InputImgProps<T>) => {
-  const { req, setReq, title, htmlId, className, setLoading, ...rest } = props;
-  const [blob, setBlob] = useState<string>("");
-  const inputRef = useRef<HTMLInputElement>(null);
-
-  const handleChange = async (e: ChangeEvent<HTMLInputElement>) => {
+const InputImg = <T extends object>(props: InputImgProps<T>) => {
+  const {
+    title,
+    htmlId,
+    req,
+    setReq,
+    className,
+    setLoading,
+    inputRef,
+    preview,
+    setPreview,
+    ...rest
+  } = props;
+  const generatedId = useId();
+  const inputId = `${String(htmlId)}-${generatedId}`;
+  const handleChange = (e: ChangeEvent<HTMLInputElement>) => {
+    const { files } = e.target;
+    if (!files || files.length === 0) return;
+    const file = files[0];
     setLoading(true);
-    try {
-      const { files } = e.target;
-      if (!files) return;
-      const file = files[0];
-      const validated = validateExt(file);
-      if (validated) {
-        const imgBase64 = await getImageBase64(file);
-        setBlob(imgBase64);
-      }
-      setReq((prev) => ({
-        ...prev,
-        [htmlId]: file as T[typeof htmlId], // simpan File ke state
-      }));
-    } finally {
+    if (file.type.startsWith("image/")) {
+      const imageUrl = URL.createObjectURL(file);
+      setPreview(imageUrl);
+    } else {
+      setPreview("");
       setLoading(false);
     }
-  };
-
-  const cancelImg = () => {
-    setBlob("");
     setReq((prev) => ({
       ...prev,
-      [htmlId]: null as T[typeof htmlId], // reset jadi null
+      [htmlId]: file,
+      removeImg: false,
     }));
-    if (inputRef.current) {
-      inputRef.current.value = "";
-    }
   };
-
-  const src =
-    blob || (typeof req[htmlId] === "string" ? (req[htmlId] as string) : "");
-
+  const handleRemove = () => {
+    setPreview("");
+    setReq((prev) => ({
+      ...prev,
+      [htmlId]: null,
+      removeImg: true,
+    }));
+    setLoading(false);
+    if (inputRef?.current) inputRef.current.value = "";
+  };
   return (
-    <div className="mb-2">
-      <label htmlFor={String(htmlId)} className="block text-xl mb-2">
+    <div className="p-3">
+      <label htmlFor={inputId} className="block mb-2 text-lg">
         {title}
       </label>
-
-      {/* preview img */}
-      {src && (
-        <div className="relative">
+      {preview && (
+        <div className="relative inline-block mb-3" onClick={handleRemove}>
           <div
-            className="bg-red-600 text-white h-[35px] w-[35px] rounded-full flex justify-center items-center absolute right-[-10px] top-[-10px] cursor-pointer"
-            onClick={cancelImg}
+            className="absolute top-0 right-0 translate-x-1/2 -translate-y-1/2 
+                  bg-red-500 w-8 h-8 rounded-full flex items-center justify-center shadow-lg"
           >
-            <div className="text-xl">x</div>
+            <IoMdClose className="text-white font-extrabold text-lg" />
           </div>
           <img
-            src={src}
-            alt="preview-img"
-            className="w-full h-auto my-2"
+            src={preview}
+            alt="preview"
+            className="rounded-lg max-w-full h-auto"
             onLoad={() => setLoading(false)}
+            referrerPolicy="no-referrer"
+            // multiple={false}
           />
         </div>
       )}
-
       <input
         type="file"
-        ref={inputRef}
-        className={`w-full p-2 rounded text-sm border ps-3 ${className ?? ""}`}
-        id={String(htmlId)}
+        id={inputId}
+        className={`border-1 border-slate-300 p-2 rounded w-full focus:outline-none focus:border-2 ${className}`}
         onChange={handleChange}
+        ref={inputRef}
         {...rest}
       />
     </div>

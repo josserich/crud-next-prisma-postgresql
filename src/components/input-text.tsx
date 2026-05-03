@@ -3,42 +3,39 @@ import React, {
   Dispatch,
   InputHTMLAttributes,
   SetStateAction,
+  useId,
 } from "react";
 
-type KeyOfText<T> = {
-  [K in keyof T]: T[K] extends string | number ? K : never;
-}[keyof T];
-
-interface InputTextProps<T> extends InputHTMLAttributes<HTMLInputElement> {
+type InputTextProps<T> = {
   title: string;
-  htmlId: KeyOfText<T>;
-  className?: string;
+  htmlId: keyof T;
   req: T;
   setReq: Dispatch<SetStateAction<T>>;
-}
+  className?: string;
+} & InputHTMLAttributes<HTMLInputElement>;
 
-const InputText = <T,>(props: InputTextProps<T>) => {
-  const { title, htmlId, className, req, setReq, ...rest } = props;
-
+const InputText = <T extends object>(props: InputTextProps<T>) => {
+  const { title, htmlId, req, setReq, className, ...rest } = props;
+  const generatedId = useId();
+  const inputId = `${String(htmlId)}-${generatedId}`;
   const handleChange = (e: ChangeEvent<HTMLInputElement>) => {
-    const { id, value } = e.target;
+    const { value } = e.target;
     setReq((prev) => ({
       ...prev,
-      [id]: value as T[typeof htmlId],
+      [htmlId]: value,
     }));
   };
-
   return (
-    <div className="mb-2">
-      <label htmlFor={String(htmlId)} className="block text-xl mb-2">
+    <div className="p-3">
+      <label htmlFor={inputId} className="block mb-2 text-lg">
         {title}
       </label>
       <input
         type="text"
-        id={String(htmlId)}
-        className={`w-full p-2 rounded text-sm border ps-3 ${className ?? ""}`}
+        id={inputId}
+        className={`border-1 border-slate-300 p-2 rounded w-full capitalize focus:outline-none focus:border-2 ${className}`}
         onChange={handleChange}
-        value={req[htmlId] as string | number | undefined}
+        value={String(req[htmlId])}
         {...rest}
       />
     </div>

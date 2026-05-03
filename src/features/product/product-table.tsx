@@ -1,79 +1,61 @@
-"use client";
-import { Product } from "@/src/interface/Product";
-import productAPI from "@/src/services/product";
-import { formatCurrency3 } from "@/src/utils/format-currency";
-import React, { useEffect, useState } from "react";
-import ProductDetailModal from "@/src/features/product/product-detail-modal";
-import ProductUpdateModal from "@/src/features/product/product-update-modal";
-import ProductDeleteModal from "@/src/features/product/product-delete-modal";
+`"use client"`;
+import { formatCurrency } from "@/src/utils/format-currency";
+import React, { useEffect } from "react";
+import {
+  ProductModalUpdate,
+  ProductModalDelete,
+  ProductModalDetail,
+} from "@/src/features/product";
+import { useProduct } from "@/src/contextts/context-product";
 
 const ProductTable = () => {
-  const [products, setProducts] = useState<Product[]>([]);
-  const [loading, setLoading] = useState<boolean>(false);
-  const getProductAPI = async () => {
-    setLoading(true);
-    try {
-      const res = await productAPI.getProduct();
-      setProducts(res);
-    } catch (error) {
-      console.error(error);
-      throw error;
-    } finally {
-      setLoading(false);
-    }
-  };
+  const { req, product, getProduct, loading } = useProduct();
   useEffect(() => {
-    getProductAPI();
-  }, []);
+    getProduct(req);
+  }, [req]);
   return (
-    <table className="table table-zebra">
+    <table className="table table-zebra w-[600px] table-fixed">
       {/* head */}
       <thead>
         <tr>
-          <th>#</th>
-          <th>Name</th>
-          <th>Price</th>
-          <th className="text-center">Actions</th>
+          <th className="w-[50px] text-center">#</th>
+          <th className="w-[150px]">Name</th>
+          <th className="w-[150px]">Price</th>
+          <th className="w-[250px] text-center">Action</th>
         </tr>
       </thead>
       <tbody>
-        {loading && (
+        {loading ? (
           <tr>
-            <td colSpan={4} className="italic text-center text-lg">
-              loading....
+            <td className="font-bold italic text-center" colSpan={4}>
+              loading.....
             </td>
           </tr>
-        )}
-        {!loading && (
-          <>
-            {products.length === 0 && (
-              <tr>
-                <td colSpan={4} className="italic text-center text-lg">
-                  product is empty ...
-                </td>
-              </tr>
-            )}
-            {products.length > 0 &&
-              products.map((product, i) => (
-                <tr key={product.id}>
-                  <th>{i + 1}</th>
-                  <td className="capitalize">{product.name}</td>
-                  <td>{formatCurrency3(product.price)}</td>
-                  {/* <img src={product.img || "/josse.png"} alt="" /> */}
-                  <td className="flex justify-between gap-3">
-                    <ProductDetailModal
-                      productName={product.name}
-                      productId={product.id}
-                    />
-                    <ProductUpdateModal
-                      productName={product.name}
-                      productId={product.id}
-                    />
-                    <ProductDeleteModal id={product.id} name={product.name} />
-                  </td>
-                </tr>
-              ))}
-          </>
+        ) : product.length === 0 ? (
+          <tr>
+            <td className="font-bold italic text-center" colSpan={4}>
+              Product is Empty...
+            </td>
+          </tr>
+        ) : (
+          product.map((p) => (
+            <tr key={p.id}>
+              <th className="truncate hover:whitespace-normal text-center">
+                {p.id}
+              </th>
+              <td className="truncate hover:whitespace-normal capitalize">
+                {p.name}
+              </td>
+              <td className="truncate hover:whitespace-normal">
+                {formatCurrency(p.price)}
+              </td>
+              <td className="flex justify-center gap-3">
+                <ProductModalDetail id={p.id} />
+                <ProductModalUpdate id={p.id} />
+                <ProductModalDelete id={p.id} name={p.name} />
+              </td>
+            </tr>
+          ))
         )}
       </tbody>
     </table>
